@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b70">
+  <title>XI-F4 | SRMA 38 Lombok Timur</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--navy:#123b70;--blue:#2463a6;--pale:#eef5ff;--ink:#17263c;--muted:#64748b;--line:#dce5f0;--white:#fff}
+    *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f7fb;color:var(--ink)}
+    header{background:linear-gradient(120deg,#102e58,#2463a6);color:white;padding:28px 18px}
+    .wrap{max-width:1050px;margin:auto;padding:0 16px}header h1{margin:0;font-size:clamp(25px,5vw,38px)}header p{margin:7px 0 0;color:#dceaff}
+    nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+    button,.tab{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+    button.secondary,.tab{background:#e8f0fb;color:var(--navy)}button.danger{background:#b42318}button:disabled{opacity:.55;cursor:not-allowed}
+    main{max-width:1050px;margin:22px auto;padding:0 16px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px #17365d0a}
+    h2{margin:0 0 12px;color:var(--navy)}h3{margin:0 0 8px}p{line-height:1.55}.muted,.hint{color:var(--muted);font-size:14px}
+    label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}input,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:white}
+    textarea{resize:vertical;min-height:70px}form{max-width:560px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab[aria-selected=true]{background:var(--navy);color:white}
+    .hidden{display:none!important}.notice{padding:12px 14px;border-radius:10px;background:var(--pale);color:var(--navy);margin:12px 0}
+    .status{font-size:13px;font-weight:700}.member,.message{border-bottom:1px solid var(--line);padding:11px 0}.message:last-child,.member:last-child{border:0}
+    .chatbox{height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdff;margin:12px 0}
+    .message strong{color:var(--navy)}.message time{color:var(--muted);font-size:12px;margin-left:8px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{padding:8px 12px}.video-frame{width:100%;height:min(68vh,620px);border:0;border-radius:12px;background:#111}
+    footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
+    @media(max-width:620px){.row{grid-template-columns:1fr}.panel{padding:16px}.video-frame{height:65vh}}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>XI-F4</h1><p>SRMA 38 LOMBOK TIMUR · Ruang belajar dan komunikasi kelas</p>
+  <nav>
+    <button class="secondary" data-view="home">Beranda</button>
+    <button class="secondary" data-view="members">Anggota</button>
+    <button class="secondary" data-view="chat">Ruang Chat</button>
+    <button class="secondary" data-view="video">Video Call</button>
+    <button class="secondary" data-view="account">Akun</button>
+  </nav>
+</div></header>
+<main>
+  <section id="setup" class="panel hidden">
+    <h2>Pengaturan website</h2>
+    <p>Masukkan URL proyek dan kunci yang dapat dipublikasikan dari Supabase. Jangan pernah masukkan kunci rahasia atau service_role.</p>
+    <label>URL Proyek</label><input id="projectUrl" placeholder="https://....supabase.co">
+    <label>Kunci yang dapat dipublikasikan</label><input id="publicKey" placeholder="sb_publishable_...">
+    <button id="saveConfig">Simpan pengaturan di perangkat ini</button>
+  </section>
+
+  <section id="home" class="view panel">
+    <h2>Selamat datang di XI-F4!</h2>
+    <p>Website resmi komunitas kelas XI-F4 SRMA 38 Lombok Timur. Daftar sebagai anggota, lihat anggota yang sudah disetujui, berdiskusi, dan ikuti pertemuan kelas.</p>
+    <div class="notice" id="sessionNotice">Kamu belum masuk. Buka menu Akun untuk mendaftar atau masuk.</div>
+    <div class="actions"><button data-view="account">Daftar / Masuk</button><button class="secondary" data-view="members">Lihat Anggota</button></div>
+  </section>
+
+  <section id="members" class="view panel hidden">
+    <h2>Anggota XI-F4</h2><p class="muted">Yang ditampilkan hanya anggota yang sudah disetujui ketua kelas.</p>
+    <div id="memberList">Memuat daftar anggota…</div>
+  </section>
+
+  <section id="chat" class="view panel hidden">
+    <h2>Ruang Chat XI-F4</h2><p class="muted">Gunakan bahasa yang sopan. Jangan bagikan alamat rumah, nomor pribadi, kata sandi, atau informasi sensitif.</p>
+    <div id="chatLock" class="notice">Masuk dan tunggu persetujuan ketua kelas untuk menggunakan chat.</div>
+    <div id="chatArea" class="hidden">
+      <div id="messages" class="chatbox" aria-live="polite"></div>
+      <form id="chatForm">
+        <label for="chatText">Pesan</label><textarea id="chatText" maxlength="1500" required placeholder="Tulis pesan untuk teman sekelas…"></textarea>
+        <div class="actions"><button type="submit">Kirim pesan</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="video" class="view panel hidden">
+    <h2>Ruang Video Call XI-F4</h2>
+    <p class="muted">Ruang rapat menggunakan Jitsi. Pastikan kamera dan mikrofon hanya diaktifkan saat diperlukan. Gunakan nama panggilan yang pantas.</p>
+    <div id="videoLock" class="notice">Masuk dan tunggu persetujuan ketua kelas untuk membuka ruang video call.</div>
+    <div id="videoArea" class="hidden">
+      <div class="notice">Catatan: ruang rapat Jitsi memakai tautan ruang. Orang lain yang mengetahui tautannya mungkin dapat bergabung. Jangan membagikan tautan ke publik.</div>
+      <button id="joinVideo">Masuk ruang video call</button>
+      <div id="videoMount" class="hidden" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <section id="account" class="view panel hidden">
+    <h2>Akun anggota</h2>
+    <div id="signedOut">
+      <div class="tabs"><button class="tab" id="showRegister" aria-selected="true">Daftar</button><button class="tab" id="showLogin" aria-selected="false">Masuk</button></div>
+      <form id="registerForm">
+        <label>Nama lengkap</label><input id="regName" maxlength="100" required>
+        <label>Nomor absen</label><input id="regNo" type="number" min="1" required>
+        <label>Email</label><input id="regEmail" type="email" required>
+        <label>Kata sandi (minimal 8 karakter)</label><input id="regPassword" type="password" minlength="8" required>
+        <p class="hint">Gunakan email aktif. Jangan gunakan kata sandi yang sama dengan akun penting lainnya.</p>
+        <button type="submit">Daftar sebagai anggota</button>
+      </form>
+      <form id="loginForm" class="hidden">
+        <label>Email</label><input id="loginEmail" type="email" required>
+        <label>Kata sandi</label><input id="loginPassword" type="password" required>
+        <button type="submit">Masuk</button>
+      </form>
+    </div>
+    <div id="signedIn" class="hidden">
+      <div id="accountInfo" class="notice"></div>
+      <div id="pendingForm" class="hidden">
+        <h3>Lengkapi pendaftaran kelas</h3><p class="muted">Akunmu sudah masuk. Isi nama dan nomor absen untuk meminta persetujuan ketua kelas.</p>
+        <form id="completeRegistration">
+          <label>Nama lengkap</label><input id="completeName" maxlength="100" required>
+          <label>Nomor absen</label><input id="completeNo" type="number" min="1" required>
+          <button type="submit">Kirim pendaftaran</button>
+        </form>
+      </div>
+      <button id="logout" class="danger">Keluar</button>
+    </div>
+    <div id="feedback" class="notice hidden" role="status"></div>
+  </section>
+
+  <section id="admin" class="panel hidden">
+    <h2>Panel Ketua Kelas</h2><p class="muted">Tinjau permintaan bergabung.</p><div id="pendingList">Memuat…</div>
+  </section>
+</main>
+<footer>XI-F4 · SRMA 38 Lombok Timur</footer>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const urlDefault = "https://llqurcptbemxfwaeamer.supabase.co";
+  const keyDefault = "sb_publishable_M6BUjcUbWpRQ0qMeHZLrPA_HcOxFHtQ";
+  let supabaseClient, currentUser, currentRegistration, isAdmin=false, chatChannel;
+  const videoRoom = "XI-F4-SRMA38-" + "KelasBersama2026";
+  const say = msg => { $("feedback").textContent=msg; $("feedback").classList.remove("hidden"); };
+  const show = id => { document.querySelectorAll(".view").forEach(x=>x.classList.add("hidden")); $(id).classList.remove("hidden"); };
+  const init = () => {
+    const url=localStorage.getItem("xi4_url") || urlDefault;
+    const key=localStorage.getItem("xi4_key") || keyDefault;
+    if(!window.supabase){alert("Koneksi pustaka Supabase gagal. Periksa internet lalu muat ulang.");return;}
+    supabaseClient=window.supabase.createClient(url,key);
+    $("projectUrl").value=url; $("publicKey").value=key;
+    supabaseClient.auth.onAuthStateChange(()=>setTimeout(refreshSession,0));
+    refreshSession();
+  };
+  async function refreshSession(){
+    const {data:{session}}=await supabaseClient.auth.getSession();
+    currentUser=session?.user || null;
+    await updateAccount();
+  }
+  async function updateAccount(){
+    $("signedOut").classList.toggle("hidden",!!currentUser);
+    $("signedIn").classList.toggle("hidden",!currentUser);
+    $("admin").classList.add("hidden");
+    currentRegistration=null; isAdmin=false;
+    if(!currentUser){$("sessionNotice").textContent="Kamu belum masuk. Buka menu Akun untuk mendaftar atau masuk."; lockFeatures();return;}
+    const {data:adminData}=await supabaseClient.rpc("is_class_admin");
+    isAdmin=!!adminData;
+    const {data:reg}=await supabaseClient.from("registrations").select("id,full_name,attendance_no,status").eq("user_id",currentUser.id).maybeSingle();
+    currentRegistration=reg || null;
+    $("sessionNotice").textContent="Kamu masuk sebagai "+(reg?.full_name || currentUser.email)+".";
+    $("accountInfo").textContent=isAdmin ? "Kamu masuk sebagai ketua kelas." : reg ? `Status pendaftaran: ${reg.status==="approved"?"Disetujui":reg.status==="rejected"?"Ditolak":"Menunggu persetujuan"}.` : "Akun aktif, tetapi data pendaftaran kelas belum lengkap.";
+    $("pendingForm").classList.toggle("hidden",!!reg || isAdmin);
+    if(reg){$("completeName").value=reg.full_name;$("completeNo").value=reg.attendance_no;}
+    if(isAdmin){$("admin").classList.remove("hidden");await loadPending();}
+    await updateFeatureAccess();
+  }
+  function lockFeatures(){
+    $("chatLock").classList.remove("hidden");$("chatArea").classList.add("hidden");
+    $("videoLock").classList.remove("hidden");$("videoArea").classList.add("hidden");
+  }
+  async function updateFeatureAccess(){
+    const allowed=isAdmin || currentRegistration?.status==="approved";
+    $("chatLock").classList.toggle("hidden",allowed);$("chatArea").classList.toggle("hidden",!allowed);
+    $("videoLock").classList.toggle("hidden",allowed);$("videoArea").classList.toggle("hidden",!allowed);
+    if(allowed){await loadMessages();subscribeChat();}else if(chatChannel){await supabaseClient.removeChannel(chatChannel);chatChannel=null;}
+  }
+  async function loadPending(){
+    const {data,error}=await supabaseClient.from("registrations").select("id,full_name,attendance_no,created_at").eq("status","pending").order("created_at");
+    if(error){$("pendingList").textContent="Tidak dapat memuat pendaftaran: "+error.message;return;}
+    $("pendingList").innerHTML="";
+    if(!data?.length){$("pendingList").textContent="Belum ada pendaftaran yang menunggu.";return;}
+    data.forEach(row=>{
+      const div=document.createElement("div");div.className="member";
+      const title=document.createElement("strong");title.textContent=`${row.full_name} · Absen ${row.attendance_no}`;
+      const actions=document.createElement("div");actions.className="actions";
+      [["Setujui","approved"],["Tolak","rejected"]].forEach(([label,status])=>{
+        const b=document.createElement("button");b.textContent=label;b.className=status==="rejected"?"danger":"";
+        b.onclick=()=>review(row.id,status);actions.appendChild(b);
+      });
+      div.append(title,actions);$("pendingList").appendChild(div);
+    });
+  }
+  async function review(id,status){
+    const {error}=await supabaseClient.from("registrations").update({status}).eq("id",id);
+    if(error){alert("Gagal mengubah status: "+error.message);return;}
+    await loadPending();await loadMembers();
+  }
+  async function loadMembers(){
+    const {data,error}=await supabaseClient.from("registrations").select("full_name,attendance_no").eq("status","approved").order("attendance_no");
+    $("memberList").innerHTML="";
+    if(error){$("memberList").textContent="Gagal memuat anggota: "+error.message;return;}
+    if(!data?.length){$("memberList").textContent="Belum ada anggota yang disetujui.";return;}
+    data.forEach(m=>{const d=document.createElement("div");d.className="member";d.textContent=`${m.attendance_no}. ${m.full_name}`;$("memberList").appendChild(d);});
+  }
+  async function loadMessages(){
+    const {data,error}=await supabaseClient.from("chat_messages").select("id,sender_name,message,created_at").order("created_at",{ascending:true}).limit(100);
+    if(error){$("messages").textContent="Chat belum siap: "+error.message;return;}
+    $("messages").innerHTML="";
+    data.forEach(addMessage);
+    $("messages").scrollTop=$("messages").scrollHeight;
+  }
+  function addMessage(m){
+    if($("messages").querySelector(`[data-id="${m.id}"]`))return;
+    const d=document.createElement("div");d.className="message";d.dataset.id=m.id;
+    const s=document.createElement("strong");s.textContent=m.sender_name;
+    const t=document.createElement("time");t.textContent=new Date(m.created_at).toLocaleString("id-ID");
+    const p=document.createElement("div");p.textContent=m.message;
+    d.append(s,t,p);$("messages").appendChild(d);$("messages").scrollTop=$("messages").scrollHeight;
+  }
+  function subscribeChat(){
+    if(chatChannel)return;
+    chatChannel=supabaseClient.channel("xi-f4-chat")
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},payload=>addMessage(payload.new))
+      .subscribe();
+  }
+  $("chatForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!currentUser || !(isAdmin || currentRegistration?.status==="approved"))return;
+    const message=$("chatText").value.trim();if(!message)return;
+    const sender=currentRegistration?.full_name || "Ketua Kelas";
+    const {error}=await supabaseClient.from("chat_messages").insert({user_id:currentUser.id,sender_name:sender,message});
+    if(error){say("Pesan gagal dikirim: "+error.message);return;}
+    $("chatText").value="";
+  });
+  $("registerForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const email=$("regEmail").value.trim(),password=$("regPassword").value;
+    const {data,error}=await supabaseClient.auth.signUp({email,password});
+    if(error){say(error.message);return;}
+    if(data.session){currentUser=data.user;const {error:insertError}=await supabaseClient.from("registrations").insert({user_id:data.user.id,full_name:$("regName").value.trim(),attendance_no:Number($("regNo").value),status:"pending"});if(insertError){say("Akun dibuat, tetapi pendaftaran belum tersimpan: "+insertError.message);return;}await refreshSession();say("Pendaftaran terkirim. Tunggu persetujuan ketua kelas.");}
+    else{say("Akun dibuat. Periksa email untuk verifikasi, lalu masuk kembali. Setelah masuk, lengkapi pendaftaran kelas.");$("showLogin").click();}
+  });
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
+    if(error){say(error.message);return;}await refreshSession();say("Berhasil masuk.");
+  });
+  $("completeRegistration").addEventListener("submit",async e=>{
+    e.preventDefault();const {error}=await supabaseClient.from("registrations").insert({user_id:currentUser.id,full_name:$("completeName").value.trim(),attendance_no:Number($("completeNo").value),status:"pending"});
+    if(error){say("Pendaftaran belum tersimpan: "+error.message);return;}await refreshSession();say("Pendaftaran terkirim. Tunggu persetujuan ketua kelas.");
+  });
+  $("logout").onclick=async()=>{await supabaseClient.auth.signOut();currentUser=null;await updateAccount();say("Kamu sudah keluar.");};
+  $("showRegister").onclick=()=>{$("registerForm").classList.remove("hidden");$("loginForm").classList.add("hidden");$("showRegister").setAttribute("aria-selected","true");$("showLogin").setAttribute("aria-selected","false");};
+  $("showLogin").onclick=()=>{$("loginForm").classList.remove("hidden");$("registerForm").classList.add("hidden");$("showLogin").setAttribute("aria-selected","true");$("showRegister").setAttribute("aria-selected","false");};
+  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.view);if(b.dataset.view==="members")loadMembers();}));
+  $("saveConfig").onclick=()=>{localStorage.setItem("xi4_url",$("projectUrl").value.trim());localStorage.setItem("xi4_key",$("publicKey").value.trim());alert("Pengaturan disimpan. Halaman akan dimuat ulang.");location.reload();};
+  $("joinVideo").onclick=()=>{
+    if(!(isAdmin || currentRegistration?.status==="approved"))return;
+    $("videoMount").classList.remove("hidden");$("joinVideo").classList.add("hidden");
+    const frame=document.createElement("iframe");frame.className="video-frame";frame.allow="camera; microphone; fullscreen; display-capture; autoplay";
+    frame.src="https://meet.jit.si/"+encodeURIComponent(videoRoom)+"#config.prejoinPageEnabled=true";
+    frame.title="Ruang Video Call XI-F4";frame.referrerPolicy="no-referrer";
+    $("videoMount").appendChild(frame);
+  };
+  init();
+})();
+</script>
+</body>
+</html>
